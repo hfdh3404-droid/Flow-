@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Arabic physical chemistry lab app in four views: experiment definition, lab tools with labeled 3D models, step-by-step procedure, and the pyknometer density experiment with live calculations and results table.">
+<title>تعيين الكثافة باستخدام البكنومتر</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0d1b2a; --bg:#eef2f5; --panel:#fff; --line:#d3dde4; --text:#15242f; --muted:#5d6f7b; --teal:#1b998b; --blue:#2f80ed; --amber:#f2a541; --r:12px; }
+  * { box-sizing: border-box; }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html, body { margin: 0; }
+  body { font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.8; }
+  button, input, select { font: inherit; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  header.top { background: var(--navy); color: #e6eef2; padding: 22px clamp(16px,4vw,40px); }
+  header.top p { margin: 0 0 4px; color: #93a7b1; font-size: 14px; }
+  header.top h1 { margin: 0; font-size: clamp(19px,2.6vw,26px); font-weight: 700; line-height: 1.5; }
+  nav.tabs { background: var(--panel); border-bottom: 1px solid var(--line); display: flex; gap: 4px; overflow-x: auto; padding: 0 clamp(12px,3vw,32px); position: sticky; top: 0; z-index: 5; }
+  nav.tabs a { padding: 14px 16px; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; font-size: 15px; }
+  nav.tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--teal); font-weight: 600; }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 24px clamp(14px,3vw,32px) 48px; }
+  h2 { font-size: 22px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 20px; max-width: 70ch; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 22px; margin-bottom: 16px; }
+  .card h3 { margin: 0 0 8px; font-size: 17px; }
+  .card p { margin: 0 0 10px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 16px; }
+  .formula { direction: ltr; text-align: center; font-size: 18px; background: var(--bg); border-radius: 10px; padding: 14px 8px; margin: 8px 0; overflow-x: auto; }
+  .formula sub { font-size: 12px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .btn { font-size: 15px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); cursor: pointer; min-height: 42px; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn.primary { background: var(--teal); color: #03201d; border-color: transparent; font-weight: 600; }
+  .btn[aria-pressed="true"] { background: var(--teal); color: #03201d; border-color: transparent; font-weight: 600; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+  /* Tools */
+  .tools-layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; align-items: start; }
+  .tool-list { display: grid; gap: 8px; }
+  .tool-list button { text-align: start; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; color: var(--text); }
+  .tool-list button[aria-pressed="true"] { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+  .tool-list b { display: block; font-size: 15px; font-weight: 600; }
+  .tool-list small { direction: ltr; display: block; color: var(--muted); font-size: 12px; text-align: start; }
+  .viewer { height: 440px; border-radius: var(--r); overflow: hidden; touch-action: none; cursor: grab; border: 1px solid var(--line); background: radial-gradient(circle at 50% 30%, #d8f1ec, #fff 75%); }
+  .viewer:active { cursor: grabbing; }
+  .parts { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .parts button { width: 100%; text-align: start; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; color: var(--text); }
+  .parts button[aria-pressed="true"] { border-color: var(--amber); background: #fff6e6; }
+  .parts button b { display: block; font-weight: 600; }
+  .parts button span { color: var(--muted); font-size: 14px; }
+  .tag { display: inline-block; font-size: 12px; background: #fff0d6; padding: 2px 10px; border-radius: 999px; margin-bottom: 6px; }
+  .viewer-note { margin-top: 10px; font-size: 14px; color: var(--muted); }
+
+  /* Steps */
+  .timeline { display: grid; gap: 14px; }
+  .step { display: grid; grid-template-columns: 52px 1fr; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
+  .step .n { width: 44px; height: 44px; border-radius: 50%; background: var(--teal); color: #03201d; display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+  .step h3 { margin: 0 0 4px; font-size: 17px; }
+  .step p { margin: 0 0 6px; }
+  .step .why { font-size: 14px; color: var(--muted); margin: 0; }
+
+  /* Experiment */
+  .exp-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  .exp-layout .viewer { height: 380px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  input, select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); direction: ltr; text-align: start; }
+  .fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; margin-top: 12px; }
+  th, td { border: 1px solid var(--line); padding: 7px 3px; text-align: center; font-size: 13px; overflow-wrap: anywhere; }
+  th { background: var(--bg); font-weight: 500; color: var(--muted); }
+  td.label { text-align: start; font-weight: 500; }
+  td.num { direction: ltr; font-variant-numeric: tabular-nums; }
+  .res { color: var(--blue); font-weight: 700; }
+  .table-wrap { overflow-x: auto; }
+  ul.an { padding-inline-start: 18px; margin: 8px 0 0; font-size: 15px; }
+  ul.an li { margin-bottom: 6px; }
+  .pill { font-size: 13px; background: #fff0d6; padding: 1px 9px; border-radius: 999px; }
+
+  @media (max-width: 860px) {
+    .tools-layout, .exp-layout { grid-template-columns: 1fr; }
+    .viewer { height: 340px; }
+  }
+  /* Professional refinements */
+  body { background: linear-gradient(180deg, #eef3f6 0%, #e3eaef 100%); }
+  header.top { background: linear-gradient(135deg, #0d1b2a 0%, #1a3a52 100%); }
+  nav.tabs { box-shadow: 0 6px 18px -14px rgba(13,27,42,.35); }
+  nav.tabs a[aria-current="page"] { font-weight: 700; }
+  .card, .tool-list button, .step { box-shadow: 0 1px 2px rgba(13,27,42,.06), 0 10px 28px -20px rgba(13,27,42,.35); }
+  .viewer { background: radial-gradient(ellipse at 50% 15%, #ffffff 0%, #eaf4f3 55%, #d9e6e8 100%); box-shadow: inset 0 0 0 1px rgba(13,27,42,.03); }
+  .tool-list { position: sticky; top: 64px; }
+  .tool-list button[aria-pressed="true"] { background: #f0fbf9; }
+  .parts button[aria-pressed="true"] { background: #fff4df; }
+  .btn:hover { border-color: var(--teal); }
+  th { background: #f1f5f7; color: #33475a; font-weight: 600; }
+  tbody tr:nth-child(even) td { background: #fafcfd; }
+  .res { color: #1f5fd0; }
+  .ic { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #e6f4f1; color: #13776a; margin-inline-end: 10px; vertical-align: middle; flex: none; }
+  .ic svg { width: 20px; height: 20px; }
+  .tool-list button { display: flex; align-items: center; }
+  .tool-list .tx { display: block; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <p>الكيمياء التطبيقية · تجارب في الكيمياء الفيزيائية · المرحلة الثانية</p>
+  <h1>تجربة رقم (1): تعيين الكثافة النسبية والمطلقة للسوائل باستخدام قنينة الكثافة (البكنومتر)</h1>
+</header>
+
+<nav class="tabs" aria-label="أقسام التجربة">
+  <a href="#intro" data-link="intro">التعريف بالتجربة</a>
+  <a href="#tools" data-link="tools">الأدوات</a>
+  <a href="#steps" data-link="steps">خطوات العمل</a>
+  <a href="#experiment" data-link="experiment">التجربة والحسابات</a>
+</nav>
+
+<main>
+
+  <!-- ===== 1. INTRO ===== -->
+  <section data-page="intro">
+    <h2>التعريف بالتجربة</h2>
+    <p class="lead">تهدف التجربة إلى تعيين الكثافة المطلقة والنسبية لعدد من السوائل والمحاليل المجهولة باستخدام قنينة الكثافة، بوزنها فارغة ثم مملوءة بالسائل.</p>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>الكثافة المطلقة</h3>
+        <p>كتلة وحدة الحجم من السائل أو المحلول، ووحدتها الدولية <span dir="ltr">kg·m⁻³</span>، وتُكتب عملياً بوحدة <span dir="ltr">g·mL⁻¹</span>.</p>
+        <div class="formula" dir="ltr">d<sub>absolute</sub> = m / V = (m₂ − m₁) / V</div>
+      </div>
+      <div class="card">
+        <h3>الكثافة النسبية</h3>
+        <p>نسبة كثافة السائل إلى كثافة الماء عند درجة الحرارة نفسها، وهي كمية بلا وحدة.</p>
+        <div class="formula" dir="ltr">d<sub>relative</sub> = d<sub>absolute (sample)</sub> / d<sub>absolute (water)</sub></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>لماذا قنينة الكثافة؟</h3>
+      <p>قنينة الكثافة (البكنومتر) وعاء زجاجي ذو حجم ثابت ومعلوم بدقة، وغطاؤها مثقوب بأنبوبة شعرية تخرج منها الفائض عند الإغلاق. لذلك يكون الحجم الذي تشغله القنينة في كل قياس متكرراً، وهذا يسمح بمقارنة الكتل بدقة.</p>
+      <p class="muted">تتأثر الكثافة بالحرارة، لذا تُسجَّل درجة حرارة الماء أثناء المعايرة.</p>
+      <div class="row" style="margin-top:12px">
+        <a class="btn" href="#tools">الأدوات</a>
+        <a class="btn primary" href="#steps">خطوات العمل</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 2. TOOLS ===== -->
+  <section data-page="tools" hidden>
+    <h2>الأدوات</h2>
+    <p class="lead">اختر أداة من القائمة لتراها ثلاثية الأبعاد، ثم اضغط على أي جزء في قائمة الأجزاء ليتم تمييزه على المجسم وشرح وظيفته.</p>
+    <div class="tools-layout">
+      <div class="tool-list" id="toolList" role="group" aria-label="قائمة الأدوات"></div>
+      <div>
+        <div class="card" style="margin-bottom:12px">
+          <span class="tag" id="toolTag"></span>
+          <h3 id="toolName" style="font-size:20px;margin-bottom:0"></h3>
+          <p class="muted" id="toolEn" dir="ltr" style="text-align:start;margin:0 0 8px"></p>
+          <p id="toolUse" style="margin:0"></p>
+        </div>
+        <div class="viewer" id="toolViewer" role="img" aria-label="مجسم ثلاثي الأبعاد للأداة"></div>
+        <p class="viewer-note">اسحب لتدوير الأداة، وعجلة الفأرة للتكبير.</p>
+        <ul class="parts" id="partList" style="margin-top:12px"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 3. STEPS ===== -->
+  <section data-page="steps" hidden>
+    <h2>خطوات العمل</h2>
+    <p class="lead">اتبع الخطوات بالترتيب. كل خطوة تشرح ما تفعله، ولماذا هي مهمة لدقة النتيجة.</p>
+    <div class="timeline">
+      <div class="step">
+        <div class="n">1</div>
+        <div>
+          <h3>التنظيف والتجفيف ثم الوزن الأول</h3>
+          <p>نظّف القنينة وجففها جيداً من الداخل والخارج، ثم زنها مع الغطاء، وسجّل الوزن (m₁).</p>
+          <p class="why">الأثر على النتيجة: أي بقايا ماء أو غبار تزيد الكتلة وتفسد القراءة.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <div>
+          <h3>ملء القنينة بالسائل</h3>
+          <p>املأ القنينة بالسائل المراد تعيين كثافته حتى تمتلئ تماماً، ثم ضع الغطاء، فيخرج الفائض من الأنبوبة الشعرية.</p>
+          <p class="why">الأثر على النتيجة: الفقاعات الهوائية تُنقص الحجم الفعلي للسائل، لذا تخلص منها قبل الإغلاق.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <div>
+          <h3>التجفيف من الخارج والوزن الثاني</h3>
+          <p>جفف القنينة المملوءة من الخارج بدقة، ثم زنها، وسجّل الوزن (m₂).</p>
+          <p class="why">الأثر على النتيجة: الفرق (m₂ − m₁) هو كتلة السائل وحده، لذا يجب ألا يبقى أي سائل على الجدار الخارجي.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">4</div>
+        <div>
+          <h3>التكرار مع الماء والسوائل الأخرى</h3>
+          <p>كرر الخطوات السابقة مع الماء المقطر لمعايرة الحجم، ثم مع السوائل والمحاليل المجهولة التي يحددها المشرف، وسجّل النتائج في الجدول.</p>
+          <p class="why">الأثر على النتيجة: الماء يحدد الحجم V، والسوائل المجهولة تُقارن به لحساب الكثافة النسبية.</p>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <a class="btn" href="#experiment">انتقل إلى الحسابات</a>
+    </div>
+  </section>
+
+  <!-- ===== 4. EXPERIMENT ===== -->
+  <section data-page="experiment" hidden>
+    <h2>التجربة والحسابات</h2>
+    <p class="lead">أدخل القراءات بالجرام، وتُحسب النتائج تلقائياً. القيم الظاهرة أمثلة توضيحية، استبدلها بقراءاتك.</p>
+
+    <div class="exp-layout">
+      <div>
+        <div class="viewer" id="expViewer" role="img" aria-label="قنينة الكثافة ثلاثية الأبعاد"></div>
+        <p class="viewer-note">قنينة الكثافة مع السائل المعاير. اسحب لتدويرها.</p>
+      </div>
+      <div class="card" style="margin:0">
+        <h3>القراءات</h3>
+        <div class="fields">
+          <div><label for="m1">m₁ القنينة الفارغة / g</label><input id="m1" type="number" step="0.001" value="25.412"></div>
+          <div><label for="mw">m₂ القنينة + الماء / g</label><input id="mw" type="number" step="0.001" value="50.160"></div>
+          <div>
+            <label for="temp">درجة حرارة الماء</label>
+            <select id="temp"><option value="15">15 °C</option><option value="20" selected>20 °C</option><option value="25">25 °C</option><option value="30">30 °C</option></select>
+          </div>
+          <div><label for="s1">m₂ Unknown (1) / g</label><input id="s1" type="number" step="0.001" value="49.330"></div>
+          <div><label for="s2">m₂ Unknown (2) / g</label><input id="s2" type="number" step="0.001" value="48.912"></div>
+          <div><label for="s3">m₂ Unknown (3) / g</label><input id="s3" type="number" step="0.001" value="50.875"></div>
+        </div>
+        <p id="volume" style="margin:14px 0 0;font-size:15px"></p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>الكمية</th><th>Water</th><th>Unknown (1)</th><th>Unknown (2)</th><th>Unknown (3)</th></tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+      <h3 style="margin-top:18px">التحليل</h3>
+      <ul class="an" id="analysis"></ul>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ---------- Router ---------- */
+const PAGES = ['intro', 'tools', 'steps', 'experiment'];
+function route() {
+  const h = (location.hash || '#intro').slice(1);
+  const page = PAGES.includes(h) ? h : 'intro';
+  document.querySelectorAll('[data-page]').forEach(s => s.hidden = s.dataset.page !== page);
+  document.querySelectorAll('[data-link]').forEach(a => a.toggleAttribute('aria-current', a.dataset.link === page));
+  document.querySelectorAll('[data-link]').forEach(a => { if (a.dataset.link === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (page === 'experiment') window.dispatchEvent(new Event('show-exp'));
+  if (page === 'tools') window.dispatchEvent(new Event('show-tools'));
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- Materials ---------- */
+const M = {
+  glass: () => new THREE.MeshPhysicalMaterial({ color: 0xcfeaf2, transparent: true, opacity: 0.3, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }),
+  liquid: () => new THREE.MeshStandardMaterial({ color: 0x2f80ed, transparent: true, opacity: 0.8, roughness: 0.15 }),
+  ceramic: () => new THREE.MeshStandardMaterial({ color: 0xf6f6f1, roughness: 0.35, side: THREE.DoubleSide }),
+  plastic: () => new THREE.MeshPhysicalMaterial({ color: 0xeef4f7, transparent: true, opacity: 0.6, roughness: 0.2 }),
+  rubber: () => new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.7 }),
+  cork: () => new THREE.MeshStandardMaterial({ color: 0xc69a6b, roughness: 0.8 }),
+  steel: () => new THREE.MeshStandardMaterial({ color: 0x9aa7b1, roughness: 0.4, metalness: 0.6 })
+};
+
+/* ---------- Geometry helpers. Lathe profiles are [radius, height] from bottom to top ---------- */
+function lathe(pts, mat, label) {
+  const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), 64), mat);
+  m.userData.label = label; return m;
+}
+function cyl(rt, rb, h, mat, x, y, label) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 32), mat);
+  m.position.set(x || 0, y || 0, 0); m.userData.label = label; return m;
+}
+function box(w, h, d, mat, label) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.userData.label = label; return m; }
+function group(...items) { const g = new THREE.Group(); items.forEach(i => g.add(i)); return g; }
+
+/* ---------- Tool models with labeled parts ---------- */
+const TOOLS_ALL = [
+  {
+    id: 'pyk', ar: 'قنينة الكثافة (البكنومتر)', en: 'Pyknometer', exp: true,
+    use: 'وعاء زجاجي ذو حجم معلوم، يُعاير بالماء ثم يُملأ بالسائل المجهول لتعيين كثافته.',
+    parts: { 'الجسم الزجاجي': 'الوعاء الذي يحتوي السائل، وحجمه ثابت ومعلوم.', 'السائل': 'السائل المعاير أو المجهول داخل الوعاء.', 'الغطاء المثقوب': 'يُغلق القنينة ويسمح بخروج الفائض.', 'الأنبوبة الشعرية': 'تُخرج الفائض من السائل عند الإغلاق، فيصبح الحجم دقيقاً.' },
+    build() {
+      return group(
+        lathe([[0,-1.7],[1.0,-1.7],[1.25,-1.35],[1.5,-0.7],[1.55,0.2],[1.35,0.9],[0.8,1.25],[0.45,1.45],[0.45,2.05],[0,2.05]], M.glass(), 'الجسم الزجاجي'),
+        lathe([[0,-1.55],[0.9,-1.55],[1.1,-1.3],[1.35,-0.7],[1.4,0.2],[1.2,0.85],[0.7,1.15],[0.36,1.3],[0,1.3]], M.liquid(), 'السائل'),
+        cyl(0.52, 0.5, 0.45, M.cork(), 0, 2.3, 'الغطاء المثقوب'),
+        cyl(0.05, 0.05, 0.9, M.glass(), 0, 2.95, 'الأنبوبة الشعرية')
+      );
+    }
+  },
+  {
+    id: 'wash', ar: 'قارورة الغسيل', en: 'Wash bottle', exp: true,
+    use: 'تحوي الماء المقطر لغسل القنينة وتجفيفها بين القياسات.',
+    parts: { 'الجسم البلاستيكي': 'يحمل الماء المقطر.', 'الفوهة المائلة': 'تُوجّه تيار الماء بدقة إلى الأداة.', 'الغطاء': 'يُغلق القارورة ويمنع انسكاب الماء.' },
+    build() {
+      const spout = cyl(0.07, 0.07, 0.7, M.plastic(), 0.95, 1.3, 'الفوهة المائلة'); spout.rotation.z = -0.7;
+      return group(
+        lathe([[0,-1.5],[0.85,-1.5],[1.0,-0.6],[0.95,0.6],[0.55,1.1],[0.5,1.5],[0.5,1.7]], M.plastic(), 'الجسم البلاستيكي'),
+        spout,
+        cyl(0.2, 0.2, 0.25, M.rubber(), 0, 1.85, 'الغطاء')
+      );
+    }
+  },
+  {
+    id: 'beaker', ar: 'بيشر', en: 'Beaker', 
+    use: 'حمل السوائل وتحضير المحاليل تقريباً، وليس لقياس الحجم بدقة.',
+    parts: { 'الجسم الأسطواني': 'وعاء مفتوح لحفظ السائل وتحضيره.', 'الحافة': 'تسهّل صب السائل دون تقاطر.', 'التدريج': 'إرشاد تقريبي للحجم.' },
+    build() {
+      return group(
+        lathe([[0,-1.4],[1.05,-1.4],[1.05,1.4],[0.95,1.4],[0.95,-1.3],[0,-1.3]], M.glass(), 'الجسم الأسطواني'),
+        lathe([[0,-1.3],[0.9,-1.3],[0.9,0.1],[0,0.1]], M.liquid(), 'التدريج'),
+        cyl(0.04, 0.04, 0.01, M.steel(), 1.0, 1.4, 'الحافة')
+      );
+    }
+  },
+  {
+    id: 'volflask', ar: 'دورق حجمي (عياري)', en: 'Volumetric flask',
+    use: 'تحضير محاليل بحجم معلوم ودقة عالية.',
+    parts: { 'الجسم الكروي': 'يحتوي المحلول المحضّر.', 'العنق الطويل': 'يحتوي خط المعايرة.', 'خط المعايرة': 'يحدد الحجم الدقيق عند ملئه.', 'السدادة': 'تُغلق الدورق بعد التحضير.' },
+    build() {
+      return group(
+        lathe([[0,-1.5],[0.9,-1.5],[1.2,-0.8],[1.2,0.0],[0.7,0.6],[0.32,1.0],[0.32,1.9]], M.glass(), 'الجسم الكروي'),
+        lathe([[0,-1.45],[1.1,-1.45],[1.12,-0.8],[0.65,0.55],[0.27,0.95],[0.27,1.0],[0,1.0]], M.liquid(), 'خط المعايرة'),
+        cyl(0.3, 0.3, 0.35, M.cork(), 0, 2.05, 'السدادة')
+      );
+    }
+  },
+  {
+    id: 'erlen', ar: 'أرلنماير', en: 'Erlenmeyer flask',
+    use: 'الخلط والتسخين والمعايرة دون فقد سريع للسائل.',
+    parts: { 'القاعدة العريضة': 'تمنح ثباتاً وتسمح بالرج.', 'الجسم المخروطي': 'يمنع تطاير السائل عند الرج.', 'العنق': 'يُسهّل إضافة المواد وإغلاق الوعاء.' },
+    build() {
+      return group(
+        lathe([[0,-1.5],[1.3,-1.5],[0.35,0.3],[0.3,1.6],[0.3,1.9]], M.glass(), 'الجسم المخروطي'),
+        lathe([[0,-1.45],[1.25,-1.45],[0.33,0.25],[0,0.25]], M.liquid(), 'القاعدة العريضة')
+      );
+    }
+  },
+  {
+    id: 'cylinder', ar: 'مخبار مدرج', en: 'Graduated cylinder',
+    use: 'قياس حجوم السوائل بتقدير مقبول.',
+    parts: { 'القاعدة الثقيلة': 'تمنح ثباتاً للمخبار.', 'الجسم المدرج': 'عليه خطوط القياس.' },
+    build() {
+      return group(
+        lathe([[0,-1.7],[0.9,-1.7],[0.9,-1.6],[0.45,-1.5],[0.45,1.8]], M.glass(), 'الجسم المدرج'),
+        cyl(0.9, 0.9, 0.12, M.glass(), 0, -1.7, 'القاعدة الثقيلة')
+      );
+    }
+  },
+  {
+    id: 'pipette', ar: 'ماصة عيارية', en: 'Pipette',
+    use: 'نقل حجم محدد بدقة من السائل.',
+    parts: { 'الجزء المنتفخ': 'يحدد الحجم المنقول بدقة.', 'الساق الضيقة': 'تسمح بالتحكم في نقل السائل.' },
+    build() {
+      return group(lathe([[0,-1.9],[0.06,-1.9],[0.06,-1.0],[0.4,-0.4],[0.4,0.3],[0.06,0.8],[0.06,1.9],[0,1.9]], M.glass(), 'الجزء المنتفخ'));
+    }
+  },
+  {
+    id: 'burette', ar: 'سحاحة', en: 'Burette',
+    use: 'إضافة حجوم متغيرة من السائل بدقة، وتُستخدم في المعايرة.',
+    parts: { 'الأنبوب المدرج': 'عليه تدريج الحجم.', 'صنبور التحكم': 'يتحكم في تدفق السائل.', 'الفوهة': 'تُخرج السائل قطرة قطرة.' },
+    build() {
+      return group(
+        cyl(0.08, 0.08, 3.8, M.glass(), 0, 0, 'الأنبوب المدرج'),
+        cyl(0.12, 0.12, 0.35, M.steel(), 0, -2.0, 'صنبور التحكم'),
+        cyl(0.04, 0.04, 0.5, M.steel(), 0, -2.5, 'الفوهة')
+      );
+    }
+  },
+  {
+    id: 'funnel', ar: 'قمع زجاجي', en: 'Funnel',
+    use: 'نقل السوائل إلى الأوعية الضيقة وترشيح الرواسب.',
+    parts: { 'الحلقة العلوية': 'تستقبل السائل.', 'الساق': 'توجّه السائل إلى الوعاء.' },
+    build() {
+      return group(lathe([[0.12,-1.8],[0.12,-0.9],[0.9,0.4],[1.4,1.4]], M.glass(), 'الحلقة العلوية'));
+    }
+  },
+  {
+    id: 'dropper', ar: 'قطارة', en: 'Dropper',
+    use: 'إضافة قطرات صغيرة ومحسوبة.',
+    parts: { 'الكرة المطاطية': 'تُضغط لسحب السائل وإخراجه.', 'الأنبوب الزجاجي': 'يحمل السائل إلى الوعاء.' },
+    build() {
+      return group(
+        cyl(0.07, 0.07, 2.6, M.glass(), 0, -0.1, 'الأنبوب الزجاجي'),
+        cyl(0.2, 0.22, 0.9, M.rubber(), 0, 1.6, 'الكرة المطاطية')
+      );
+    }
+  },
+  {
+    id: 'flatflask', ar: 'دورق مسطح القاع', en: 'Flat-bottom flask',
+    use: 'التسخين والتفاعلات وحفظ المحاليل، وقاعدته المستوية تمنحه ثباتاً على الطاولة.',
+    parts: { 'الجسم الكروي': 'يحتوي المادة أثناء التفاعل، وقاعدته مستوية.', 'العنق': 'يُسهّل إضافة المواد وإغلاق الدورق.', 'المحتوى': 'السائل أو المحلول داخل الدورق.' },
+    build() {
+      return group(
+        lathe([[0,-1.2],[1.3,-1.2],[1.3,0.2],[0.8,1.0],[0.35,1.4],[0.35,2.0]], M.glass(), 'الجسم الكروي'),
+        lathe([[0,-1.15],[1.25,-1.15],[1.25,0.0],[0,0.0]], M.liquid(), 'المحتوى')
+      );
+    }
+  },
+  {
+    id: 'sepfunnel', ar: 'قمع الفصل', en: 'Separatory funnel',
+    use: 'فصل سائلين غير ممتزجين بتصريف السائل السفلي أولاً.',
+    parts: { 'الجسم الكمثري': 'يحتوي السائلين أثناء الفصل.', 'صنبور الفصل': 'يتحكم في تصريف السائل السفلي.', 'السدادة': 'تُغلق القمع أثناء الرج والفصل.' },
+    build() {
+      return group(
+        lathe([[0.12,-1.9],[0.12,-1.2],[0.9,-0.3],[1.1,0.4],[1.1,0.8],[0.8,1.3],[0.8,1.5]], M.glass(), 'الجسم الكمثري'),
+        cyl(0.3, 0.3, 0.3, M.steel(), 0, 1.6, 'السدادة'),
+        cyl(0.05, 0.05, 0.4, M.steel(), 0, -2.2, 'صنبور الفصل')
+      );
+    }
+  },
+  {
+    id: 'petri', ar: 'طبق بتري', en: 'Petri dish',
+    use: 'حفظ العينات الصغيرة ومراقبتها، والغطاء يحميها من التلوث.',
+    parts: { 'القاعدة': 'الطبق الذي توضع فيه العينة.', 'الغطاء': 'يحمي العينة من الغبار والتلوث.' },
+    build() {
+      return group(
+        lathe([[0,-0.2],[1.5,-0.2],[1.6,0.05],[1.45,-0.05],[0,-0.05]], M.glass(), 'القاعدة'),
+        lathe([[0,0.1],[1.5,0.1],[1.6,0.35],[1.45,0.25],[0,0.25]], M.glass(), 'الغطاء')
+      );
+    }
+  },
+  {
+    id: 'watch', ar: 'زجاجة الساعة', en: 'Watch glass',
+    use: 'تغطية البيشر أو وزن مواد صغيرة.',
+    parts: { 'الطبق الزجاجي': 'سطح محدب خفيف يغطي الوعاء أو يحمل المادة.' },
+    build() {
+      return group(lathe([[0,0.0],[1.3,0.0],[1.35,0.12],[1.2,0.2],[0,0.22]], M.glass(), 'الطبق الزجاجي'));
+    }
+  },
+  {
+    id: 'evap', ar: 'صحن التبخير', en: 'Evaporating dish',
+    use: 'تبخير المحاليل للحصول على المادة الصلبة المذابة فيها.',
+    parts: { 'الصحن الخزفي': 'يتحمل التسخين، ويُستخدم لتبخير المحاليل.' },
+    build() {
+      return group(lathe([[0,-0.4],[0.9,-0.4],[1.5,0.3],[1.6,0.6],[1.55,0.62],[1.45,0.35],[0.85,-0.3],[0,-0.3]], M.ceramic(), 'الصحن الخزفي'));
+    }
+  },
+  {
+    id: 'trough', ar: 'حوض زجاجي', en: 'Trough',
+    use: 'حفظ الماء وجمع الغازات، وغمر الأدوات في السوائل.',
+    parts: { 'الحوض الزجاجي': 'وعاء واسع مفتوح لحفظ الماء.', 'الماء': 'السائل المحفوظ داخل الحوض.' },
+    build() {
+      return group(box(2.6, 1.0, 1.2, M.glass(), 'الحوض الزجاجي'), box(2.4, 0.7, 1.0, M.liquid(), 'الماء'));
+    }
+  }
+  ,
+  {
+    id: 'balance', ar: 'ميزان تحليلي', en: 'Analytical balance', exp: true,
+    use: 'وزن القنينة الفارغة (m₁) ثم المملوءة (m₂) بدقة عالية، وهو الأداة التي تعطي كل القراءات الأساسية في التجربة.',
+    parts: { 'قاعدة الميزان': 'تحتوي الدوائر الإلكترونية وتعطي الجهاز ثباتاً.', 'حجرة الحماية الزجاجية': 'تمنع تيارات الهواء من التأثير على القراءة.', 'صحن الوزن': 'يُوضع عليه الوعاء لتسجيل كتلته.', 'شاشة العرض': 'تعرض قيمة الكتلة بالجرام.' },
+    build() {
+      const base = box(2.6, 0.5, 2.2, M.ceramic(), 'قاعدة الميزان'); base.position.y = -0.2;
+      const pan = cyl(0.8, 0.8, 0.08, M.steel(), 0, 0.1, 'صحن الوزن');
+      const shield = box(1.8, 1.7, 1.8, M.glass(), 'حجرة الحماية الزجاجية'); shield.position.y = 1.1;
+      const screen = box(1.0, 0.2, 0.05, M.rubber(), 'شاشة العرض'); screen.position.set(0.6, -0.2, 1.13);
+      return group(base, pan, shield, screen);
+    }
+  },
+  {
+    id: 'reagent', ar: 'زجاجات الكواشف', en: 'Reagent bottles',
+    use: 'حفظ المحاليل والكواشف الكيميائية بأغطية محكمة، والأغطية الزرقاء تمنع التلوث والتبخر.',
+    parts: { 'الزجاجة الزجاجية': 'تحفظ المحلول دون أن تتفاعل معه.', 'المحلول': 'الكاشف أو السائل المحفوظ داخل الزجاجة.', 'الغطاء الأزرق': 'يُحكم الإغلاق ويحمي المحلول من التبخر والتلوث.' },
+    build() {
+      const bottle = (x, color) => [
+        cyl(0.5, 0.5, 1.8, M.glass(), x, 0, 'الزجاجة الزجاجية'),
+        cyl(0.47, 0.47, 1.0, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.85, roughness: 0.2 }), x, -0.4, 'المحلول'),
+        cyl(0.42, 0.42, 0.4, new THREE.MeshStandardMaterial({ color: 0x1e3fbf, roughness: 0.5 }), x, 1.1, 'الغطاء الأزرق')
+      ];
+      return group(...bottle(-1.2, 0xd7262c), ...bottle(0, 0x2f4bd6), ...bottle(1.2, 0xf0c419));
+    }
+  }
+];
+
+// Only the tools used in this experiment are shown
+const EXP_TOOLS = ['pyk', 'wash', 'balance', 'reagent'];
+const TOOLS = TOOLS_ALL.filter(t => EXP_TOOLS.includes(t.id));
+
+// Refined models that follow the reference photos
+// Pyknometer modelled on the 100 ml stoppered pear flask, with scale markings
+function pykModel() {
+  const g = group(
+    lathe([[0,-1.6],[0.95,-1.6],[1.3,-1.35],[1.45,-0.8],[1.42,-0.2],[1.2,0.4],[0.85,0.85],[0.5,1.1],[0.38,1.3],[0.38,1.55]], M.glass(), 'الجسم الزجاجي'),
+    lathe([[0,-1.55],[0.9,-1.55],[1.25,-1.3],[1.38,-0.8],[1.36,-0.2],[1.16,0.35],[0.82,0.75],[0,0.75]], new THREE.MeshStandardMaterial({ color: 0x3a8fe0, transparent: true, opacity: 0.85, roughness: 0.15 }), 'السائل'),
+    cyl(0.3, 0.3, 0.25, M.ceramic(), 0, 1.7, 'الغطاء المثقوب'),
+    cyl(0.2, 0.2, 0.5, M.steel(), 0, 2.1, 'الغطاء المثقوب'),
+    cyl(0.07, 0.07, 0.4, M.steel(), 0, 2.55, 'الأنبوبة الشعرية')
+  );
+  // Printed markings on the bulb: volume and calibration temperature
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const x = c.getContext('2d');
+  x.fillStyle = '#5b6b78';
+  x.font = '600 70px sans-serif'; x.fillText('≈100 ml', 120, 280);
+  x.font = '500 50px sans-serif'; x.fillText('In 20°C', 140, 350);
+  x.fillRect(60, 390, 300, 6);
+  const tex = new THREE.CanvasTexture(c);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false }));
+  plane.position.set(-0.45, -0.55, 1.3);
+  g.add(plane);
+  // Graduation ticks on the neck
+  const tick = () => new THREE.MeshStandardMaterial({ color: 0x5b6b78, roughness: 0.5 });
+  for (let k = 0; k < 4; k++) {
+    const t = box(0.22, 0.03, 0.03, tick(), 'الجسم الزجاجي');
+    t.position.set(0.12, 0.95 + k * 0.14, 0.62);
+    g.add(t);
+  }
+  return g;
+}
+const PRO = {
+  pyk() { return pykModel(); },
+  _unused() {
+    return group(
+      lathe([[0,-1.6],[0.95,-1.6],[1.25,-1.2],[1.42,-0.4],[1.4,0.4],[1.0,1.0],[0.5,1.25],[0.42,1.35],[0.42,1.55]], M.glass(), 'الجسم الزجاجي'),
+      lathe([[0,-1.55],[0.9,-1.55],[1.2,-1.2],[1.35,-0.4],[1.33,0.4],[0.95,0.95],[0.45,1.2],[0.34,1.3],[0,1.3]], new THREE.MeshStandardMaterial({ color: 0x3a8fe0, transparent: true, opacity: 0.85, roughness: 0.15 }), 'السائل'),
+      cyl(0.34, 0.34, 0.4, new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.6 }), 0, 1.75, 'الغطاء المثقوب'),
+      cyl(0.12, 0.12, 0.5, M.steel(), 0, 2.2, 'الأنبوبة الشعرية')
+    );
+  },
+  wash() {
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.65, 0), new THREE.Vector3(0.1, 2.3, 0), new THREE.Vector3(0.6, 2.65, 0), new THREE.Vector3(1.1, 2.35, 0), new THREE.Vector3(1.45, 1.95, 0)]);
+    const spout = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.07, 14, false), M.plastic());
+    spout.userData.label = 'الفوهة المائلة';
+    return group(
+      lathe([[0,-1.6],[0.9,-1.6],[0.98,-1.4],[0.98,0.4],[0.92,1.0],[0.55,1.25],[0.5,1.5],[0.5,1.7]], M.plastic(), 'الجسم البلاستيكي'),
+      spout,
+      cyl(0.52, 0.52, 0.3, new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.5 }), 0, 1.85, 'الغطاء')
+    );
+  },
+  balance() {
+    const white = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.35 });
+    const grey = new THREE.MeshStandardMaterial({ color: 0x5b6670, roughness: 0.5, metalness: 0.2 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x101820, roughness: 0.2, metalness: 0.1 });
+    const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
+    return group(
+      at(box(2.6, 0.45, 2.3, white, 'قاعدة الميزان'), 0, -0.45, 0),
+      at(box(2.7, 0.22, 2.4, grey, 'قاعدة الميزان'), 0, -0.78, 0),
+      at(box(2.0, 0.14, 2.0, white, 'حجرة الحماية الزجاجية'), 0, 2.05, 0),
+      at(box(1.7, 1.6, 0.03, M.glass(), 'حجرة الحماية الزجاجية'), 0, 1.05, -0.93),
+      at(box(1.7, 1.6, 0.03, M.glass(), 'حجرة الحماية الزجاجية'), 0, 1.05, 0.93),
+      at(box(0.03, 1.6, 1.7, M.glass(), 'حجرة الحماية الزجاجية'), -0.93, 1.05, 0),
+      at(box(0.03, 1.6, 1.7, M.glass(), 'حجرة الحماية الزجاجية'), 0.93, 1.05, 0),
+      cyl(0.95, 0.95, 0.08, M.steel(), 0, 0.22, 'صحن الوزن'),
+      cyl(0.58, 0.58, 0.06, M.steel(), 0, 0.4, 'صحن الوزن'),
+      at(box(1.0, 0.45, 0.04, dark, 'شاشة العرض'), 0.5, -0.2, 1.17),
+      at(box(0.22, 0.12, 0.04, white, 'لوحة الأزرار'), -0.7, -0.2, 1.17)
+    );
+  },
+  reagent() {
+    const cap = () => new THREE.MeshStandardMaterial({ color: 0x1e3fbf, roughness: 0.45 });
+    const bottle = (x, color, h) => {
+      const glass = lathe([[0,-h],[0.62,-h],[0.66,-h+0.3],[0.66,h*0.55-0.2],[0.52,h*0.8],[0.46,h*0.9],[0.46,h+0.1]], M.glass(), 'الزجاجة الزجاجية');
+      const liq = lathe([[0,-h+0.06],[0.56,-h+0.06],[0.6,-h+0.3],[0.6,h*0.45],[0.45,h*0.7],[0,h*0.7]], new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.88, roughness: 0.2 }), 'المحلول');
+      const top = cyl(0.42, 0.42, 0.5, cap(), 0, h + 0.3, 'الغطاء الأزرق');
+      glass.position.x = x; liq.position.x = x; top.position.x = x;
+      return [glass, liq, top];
+    };
+    return group(...bottle(-1.3, 0x2f4bd6, 1.0), ...bottle(0, 0xd7262c, 1.15), ...bottle(1.3, 0xf0c419, 0.95));
+  }
+};
+TOOLS.forEach(t => { if (PRO[t.id]) t.build = PRO[t.id]; });
+
+// Small symbols shown in front of each tool
+const ICON = {
+  pyk: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M10 2h4v4c3 1.5 6 4 6 9a8 8 0 0 1-16 0c0-5 3-7.5 6-9V2z'/><path d='M8 16h8'/></svg>",
+  wash: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M8 9h8v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z'/><path d='M8 9V6h4l4-3'/></svg>",
+  balance: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='15' width='18' height='4' rx='1'/><path d='M6 15V8h12v7'/><path d='M9 8V5h6v3'/></svg>",
+  reagent: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M9 3h6v3'/><rect x='7.5' y='6' width='9' height='15' rx='2'/><path d='M7.5 13h9'/></svg>"
+};
+
+/* ---------- 3D viewer ---------- */
+function makeViewer(hostId) {
+  const host = document.getElementById(hostId);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  camera.position.set(0, 0.5, 11);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  host.appendChild(renderer.domElement);
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.height = '100%';
+  renderer.domElement.style.display = 'block';
+  renderer.setSize(host.clientWidth || 360, host.clientHeight || 440, false);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x304050, 0.85));
+  const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(5, 7, 6); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.45); fill.position.set(-6, 3, 5); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xbfe9ff, 0.5); rim.position.set(0, 4, -7); scene.add(rim);
+  const holder = new THREE.Group(); scene.add(holder);
+
+  let model = null, spin = true, dragging = false, lastX = 0, lastY = 0, rotY = 0.5, rotX = -0.12, highlighted = null;
+
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(host);
+  window.addEventListener('resize', resize);
+
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.01;
+    rotX = Math.max(-0.9, Math.min(0.9, rotX + (e.clientY - lastY) * 0.005));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  el.addEventListener('pointerup', () => dragging = false);
+  el.addEventListener('pointercancel', () => dragging = false);
+  el.addEventListener('wheel', e => { e.preventDefault(); camera.position.z = Math.max(6, Math.min(16, camera.position.z + e.deltaY * 0.01)); }, { passive: false });
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (spin && !dragging) rotY += 0.006;
+    holder.rotation.set(rotX, rotY, 0);
+    renderer.render(scene, camera);
+  })();
+
+  return {
+    resize,
+    setModel(build) {
+      if (model) holder.remove(model);
+      model = build();
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3()).length();
+      model.position.sub(box.getCenter(new THREE.Vector3()));
+      const maxDim = Math.max(...box.getSize(new THREE.Vector3()).toArray());
+      model.scale.setScalar(Math.min(1, 4.2 / maxDim));
+      holder.add(model);
+      highlighted = null;
+    },
+    highlight(label) {
+      if (!model) return;
+      model.children.forEach(c => {
+        if (c.material && c.material.emissive) {
+          c.material.emissive.setHex(label && c.userData.label === label ? 0xf2a541 : 0x000000);
+        }
+      });
+    }
+  };
+}
+
+/* ---------- Tools page ---------- */
+(function () {
+  const viewer = makeViewer('toolViewer');
+  const list = document.getElementById('toolList');
+  const parts = document.getElementById('partList');
+  let active = null;
+
+  function pick(tool) {
+    active = tool;
+    document.getElementById('toolTag').textContent = tool.exp ? 'من أدوات التجربة' : 'أداة مختبرية';
+    document.getElementById('toolName').innerHTML = `<span class="ic">${ICON[tool.id] || ''}</span>${tool.ar}`;
+    document.getElementById('toolEn').textContent = tool.en;
+    document.getElementById('toolUse').textContent = tool.use;
+    viewer.setModel(tool.build);
+    viewer.resize();
+    list.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === tool.id)));
+    parts.innerHTML = '';
+    Object.entries(tool.parts).forEach(([name, desc]) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = `<b>${name}</b><span>${desc}</span>`;
+      b.addEventListener('click', () => {
+        const on = b.getAttribute('aria-pressed') !== 'true';
+        parts.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+        b.setAttribute('aria-pressed', String(on));
+        viewer.highlight(on ? name : null);
+      });
+      li.appendChild(b); parts.appendChild(li);
+    });
+  }
+
+  TOOLS.forEach(t => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.id = t.id;
+    b.innerHTML = `<span class="ic">${ICON[t.id] || ''}</span><span class="tx"><b>${t.ar}</b><small>${t.en}</small></span>`;
+    b.addEventListener('click', () => pick(t));
+    list.appendChild(b);
+  });
+  pick(TOOLS[0]);
+  window.addEventListener('show-tools', () => viewer.resize());
+})();
+
+/* ---------- Experiment page ---------- */
+(function () {
+  const viewer = makeViewer('expViewer');
+  viewer.setModel(TOOLS[0].build);
+  window.addEventListener('show-exp', () => viewer.resize());
+
+  const RHO = { 15: 0.99910, 20: 0.99820, 25: 0.99705, 30: 0.99565 };
+  const $ = id => document.getElementById(id);
+  const f = (x, d = 4) => Number.isFinite(x) ? x.toFixed(d) : '—';
+
+  function calc() {
+    const m1 = parseFloat($('m1').value), mw = parseFloat($('mw').value), t = $('temp').value;
+    const rho = RHO[t], mWater = mw - m1, V = mWater / rho;
+    $('volume').innerHTML = `معايرة الحجم: V = (m₂ − m₁) / ρ<sub>water</sub> = ${f(mWater, 3)} / ${rho.toFixed(5)} = <span class="res">${f(V, 3)} mL</span>`;
+
+    const samples = [$('s1').value, $('s2').value, $('s3').value].map(parseFloat);
+    const cols = [mw, ...samples];
+    const rows = [
+      ['m₂ / g', m2 => f(m2, 3), false],
+      ['m = (m₂ − m₁) / g', m2 => f(m2 - m1, 3), false],
+      ['d<sub>absolute</sub> / g·mL⁻¹', m2 => f((m2 - m1) / V, 4), true],
+      ['d<sub>relative</sub>', m2 => f((m2 - m1) / mWater, 4), true]
+    ];
+    $('results').innerHTML = rows.map(([name, fn, hi]) =>
+      `<tr><td class="label">${name}</td>` + cols.map(m2 => `<td class="num${hi ? ' res' : ''}">${fn(m2)}</td>`).join('') + `</tr>`).join('');
+
+    const notes = samples.map((m2, k) => {
+      const m = m2 - m1, d = m / V, dr = m / mWater;
+      const status = !isFinite(d) ? 'غير صالحة' : d < 1 ? 'أقل من كثافة الماء' : 'أكبر من كثافة الماء';
+      return `<li>Unknown (${k + 1}): d<sub>absolute</sub> = ${f(m, 3)} / ${f(V, 3)} = <span class="res">${f(d, 4)} g·mL⁻¹</span>، d<sub>relative</sub> = ${f(dr, 4)} <span class="pill">${status}</span></li>`;
+    });
+    notes.push(`<li>الماء يعطي d<sub>relative</sub> = 1 بالتعريف، وكثافته عند ${t} °C هي ${rho.toFixed(5)} g·mL⁻¹.</li>`);
+    notes.push('<li>مصادر الخطأ: فقاعات الهواء، وبقايا الماء على الجدار الخارجي، وتغير الحرارة أثناء الوزن. يُكرر الوزن ويُؤخذ المتوسط.</li>');
+    $('analysis').innerHTML = notes.join('');
+  }
+  document.querySelectorAll('input, select').forEach(x => x.addEventListener('input', calc));
+  calc();
+})();
+
+route();
+</script>
+</body>
+</html>
